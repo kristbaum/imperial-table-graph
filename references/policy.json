@@ -1,0 +1,6 @@
+{
+  "auto_match": ["identifier", ["name", "class", "date:P569", "date:P570"]],
+  "exclude": ["identifier", "date", "class"],
+  "audit_rate": 0,
+  "create_route": "direct"
+}
