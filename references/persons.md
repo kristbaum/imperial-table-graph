@@ -1,9 +1,9 @@
 # Participants: lookup and new person items
 
 Read in Step 3. How to identify a participant, when a participant gets a new
-Wikidata item, and how both look in the bundle. Candidate search,
-verification and routing are como-game-creator's
-(`<cgc>/reference/reconciliation.md`); this file holds the court-specific
+Wikidata item, and how both look in the ingest file. Candidate generation,
+verification and triage are wikibase-ingest's
+(`<wi>/reference/reconciliation.md`); this file holds the court-specific
 knowledge and the bar for this project.
 
 ## Kaiser und Höfe (KH): first stop for courtiers
@@ -46,8 +46,11 @@ SELECT ?item ?itemLabel ?kh ?birth ?death WHERE {
 
 Spelling differs between the protocol, KH and Wikidata (Mollart / Mollard,
 Hoyos / Hoyoß, Frhl. = Fräulein, Frh. = Freiherr). Search on the surname stem
-and compare dates and offices, not strings. Put the protocol spelling and the
-KH variants into the entity's `aliases`, so the label search tries them all.
+and compare dates and offices, not strings. Put the KH name variants that
+are real names of the person into the entity's `aliases` (uploaded with a new
+item), and mere spellings of the protocol (Mollart, Hoyoß) into
+`search_names` (searched and compared, never uploaded), so the label search
+tries them all.
 
 ## The person entity
 
@@ -59,8 +62,9 @@ KH variants into the entity's `aliases`, so the label search tries them all.
   "labels": {"de": "Ferdinand Ernst Mollard", "en": "Ferdinand Ernst Mollard"},
   "descriptions": {"de": "österreichischer Hofbeamter (1648–1716)", "en": "Austrian courtier (1648–1716)"},
   "aliases": {"de": ["Ferdinand Ernst von Mollart"]},
+  "search_names": {"de": ["Graf von Mollart"]},
   "types": ["Q5"],
-  "facts": [
+  "attributes": [
     {"property": "P1818", "value": {"type": "string", "value": "13156"}},
     {"property": "P227", "value": {"type": "string", "value": "1041885512"}},
     {"property": "P569", "value": {"type": "time", "time": "+1648-00-00T00:00:00Z", "precision": 9}},
@@ -71,15 +75,18 @@ KH variants into the entity's `aliases`, so the label search tries them all.
 }
 ```
 
-`P1818` in the facts makes `candidates --method identifier` find an item
+`P1818` in the attributes makes `candidates --method identifier` find an item
 that already has the KH ID, and makes `verify` rule out items carrying a
 different one. `on_no_match` is `create` only if the person meets the bar
 below; otherwise there is no entity at all (the seat is `somevalue`).
 
-`references/policy.json` matches automatically on a verified identifier, or
-on name + class + both life dates. Everything else you decide yourself with
-the rules below and record as `status: match`, `qid` and a `route_reason`
-naming the evidence (KH offices, dates, family).
+`references/policy.json` matches automatically (`wikibase-ingest triage`) on
+a verified identifier, or on name + class + both life dates. Everything else
+you decide yourself with the rules below and record with `wikibase-ingest
+decide <ingest> _:kh:<id>=Q… --reason "…"`, the reason naming the evidence
+(KH offices, dates, family). Evidence only you can read (a KH office, a
+family link) goes onto the candidate as `asserted`; it never makes a match
+automatic.
 
 ## Does the person match?
 
@@ -111,9 +118,10 @@ Hoyos" names a family and an office, not a person: without a KH or GND record
 pinning down which Hoyos it is, the seat stays `somevalue` + `P39` + `P1932`
 and goes under "No Wikidata item yet" in the report.
 
-Absence is established by the searches the pipeline records (`identifier`
-on `P1818` and `P227`, `label` with the KH name and its variants). An item
-found without `P1818` → match it and add the KH ID (below), don't create.
+Absence is established by the searches the pipeline records in the entity's
+`searches` (`identifier` on `P1818` and `P227`, `label` with the KH name and
+its variants). An item found without `P1818` → match it and add the KH ID
+(below), don't create.
 
 ## The person item
 

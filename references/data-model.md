@@ -1,9 +1,9 @@
 # Data model: the event item and its seats
 
 Read in Step 4. What a seating event looks like on Wikidata, how to write it
-as a claim bundle, and the IDs confirmed for this project. The bundle format
-itself, QuickStatements syntax and batching are como-game-creator's
-(`<cgc>/reference/claim-bundle.md`); this file only says what goes in.
+as an ingest file, and the IDs confirmed for this project. The ingest file
+format itself, QuickStatements syntax and batching are wikibase-ingest's
+(`<wi>/reference/ingest-file.md`); this file only says what goes in.
 
 ## Inputs
 
@@ -72,17 +72,19 @@ SELECT ?ordinal ?part ?partLabel WHERE {
 ORDER BY (COALESCE(xsd:integer(REPLACE(?ordinal, "^([0-9]+).*$", "$1")), 999999999)) ?ordinal
 ```
 
-## Bundle conventions
+## Ingest file conventions
 
 | Key | Value |
 |---|---|
+| `format`, `version` | `"wikibase-ingest"`, `2` |
 | `id` | `<base>` |
 | `project` | `Zeremonialprotokolle – <event>` |
 | `origin` | `dem Zeremonialprotokoll <n>, fol. <folio>` |
 | `language` | `de` |
+| `min_statements` | default (2); `create_requires` default (`P31`) |
 | entity ids | `_:event`; persons `_:kh:<KH id>`, or `_:p:<surname>-<given name>` without one |
 | claim ids | `event:<P>` for event statements, `seat:<n>` for seats, `<entity id without _:>:<P>` for person statements |
-| routes | `direct` on every claim, set by hand with a `route_reason` (the protocol or KH record it comes from). No games, no audit sample (`references/policy.json`) |
+| routes | `direct` on every claim, set by hand with a `route_reason` (the protocol or KH record it comes from). No games, no audit sample (`references/policy.json`); `create_route: direct`, because the bar for new persons (`references/persons.md`) is already checked before an entity may be created |
 
 ### Sources
 
@@ -144,8 +146,9 @@ can't be identified.
 
 Every seat gets `P1545`, `P1352`, `P155`, `P156` and `P461`. Set an
 end-of-table seat's outer neighbour to `novalue`, not by leaving it out.
-Each unnamed seat is its own claim; `claim-bundle next` keeps them apart on
-upload (como-game-creator, `reference/claim-bundle.md`, "The loop").
+Each unnamed seat is its own claim; `wikibase-ingest next` keeps them apart
+on upload with a `+` prefix (wikibase-ingest, `reference/ingest-file.md`,
+"The loop"). Such lines aren't idempotent: upload each batch once.
 
 ```json
 {"id": "seat:1", "subject": "_:event", "property": "P710", "value": {"type": "somevalue"},
@@ -163,7 +166,7 @@ upload (como-game-creator, `reference/claim-bundle.md`, "The loop").
 
 ## Expected batch (Q140068424, rebuilt; do not run, the item exists)
 
-What `claim-bundle next` should write for the 1685 wedding when every named
+What `wikibase-ingest next` should write for the 1685 wedding when every named
 participant already has an item. Compare your batch with it. `<REF>` =
 `S248	Q141775831	S7416	"140"`.
 
@@ -194,7 +197,7 @@ Dowager Empress Eleonora Gonzaga); nobody sits across from them.
 
 Repairing an item whose unnamed seats were merged into one `P710 somevalue`
 (as happened on Q141775864 before `next` wrote the `+`): remove it with
-`-Q…	P710	somevalue`, then add the seats again with a bundle whose
+`-Q…	P710	somevalue`, then add the seats again with an ingest file whose
 `_:event` is `status: match`.
 
 ## Series and book items (one-off setup)
@@ -215,7 +218,7 @@ Order:
 
 1. Run `batches/Zeremonialprotokolle.qs`; note the new QID.
 2. `python3 one-off/build_series_qs.py books data/zeremonialprotokolle.json <series QID> batches/Zeremonialprotokolle_books.qs`,
-   then `claim-bundle qs-url` on it (about 50 URLs; open them in order, or paste
+   then `wikibase-ingest qs-url` on it (about 50 URLs; open them in order, or paste
    the `.qs` file into QuickStatements in one go).
 3. Once all books exist: `one-off/build_series_qs.py links … batches/Zeremonialprotokolle_links.qs`
    adds `P155`/`P156` (previous/next book) as qualifiers on each book's `P179`.
@@ -233,7 +236,7 @@ lines, this report explains the table. Leave out empty sections.
 # Seating report: <event> (<date>)
 
 Source: Zeremonialprotokoll <n> (Q…), fol. <folio>.
-Bundle: `events/<base>/bundle.json`. Batches: `direct_001.qs` (URL in `.qs.url`)<, then `resolve` + `next` for seats with new persons>.
+Ingest file: `events/<base>/ingest.json`. Batches: `direct_001.qs` (URL in `.qs.url`)<, then `resolve` for seats with new persons>.
 
 ## Table
 Seat numbering: <direction, e.g. "left to right from the host's view, as drawn">.
